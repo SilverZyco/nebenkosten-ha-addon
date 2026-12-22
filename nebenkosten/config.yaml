@@ -1,5 +1,5 @@
 name: Nebenkosten Portal
-version: "1.3.7"
+version: "1.3.8"
 slug: nebenkosten
 description: Nebenkostenabrechnung fuer Vermieter und Mieter
 url: "https://github.com/SilverZyco/nebenkosten-ha-addon"
@@ -8,6 +8,8 @@ arch:
   - aarch64
 startup: application
 boot: auto
+# PostgreSQL liegt in /data: Addon für ein konsistentes HA-Backup kurz anhalten
+backup: cold
 ports:
   8099/tcp: 8099
 ports_description:
@@ -24,16 +26,16 @@ options:
   reset_admin_email: "none"
   reset_admin_password: "none"
 schema:
-  postgres_password: str
-  secret_key: str
-  openai_api_key: str
+  postgres_password: password
+  secret_key: password
+  openai_api_key: password
   openai_model: str
   ocr_enabled: bool
   ai_enabled: bool
   restore_from: str
   force_restore: bool
   reset_admin_email: str
-  reset_admin_password: str
+  reset_admin_password: password
 map:
   - type: data
     read_only: false

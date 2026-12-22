@@ -9,7 +9,7 @@ from sqlalchemy.orm import selectinload
 from app.core.database import get_db
 from app.core.deps import get_current_user
 from app.core.config import settings
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.models.billing import ApartmentBilling, BillingPeriod
 from app.models.apartment import Apartment
 from app.models.tenancy import Tenancy
@@ -129,9 +129,10 @@ async def tenant_download_receipt(
     ab = result.scalar_one_or_none()
     if not ab or not ab.receipt_filename:
         raise HTTPException(status_code=404, detail="Quittung nicht vorhanden")
-    # Verify tenant access
-    if ab.tenant_id != current_user.id and not ab.is_released:
-        raise HTTPException(status_code=403, detail="Kein Zugriff")
+    # Zugriff nur für Admins oder den Mieter der freigegebenen Abrechnung
+    is_admin = current_user.role == UserRole.ADMIN
+    if not is_admin and (ab.tenant_id != current_user.id or not ab.is_released):
+        raise HTTPException(status_code=404, detail="Quittung nicht vorhanden")
     path = os.path.join(settings.UPLOAD_DIR, ab.receipt_filename)
     if not os.path.exists(path):
         raise HTTPException(status_code=404, detail="Quittungs-PDF nicht gefunden. Bitte den Administrator bitten, die Quittung neu auszustellen.")

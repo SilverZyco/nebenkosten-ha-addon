@@ -3,3 +3,6 @@ frontend/.next
 backend/__pycache__
 backend/**/__pycache__
 backend/**/*.pyc
+backend/tests
+backend/.pytest_cache
+backend/pytest.ini

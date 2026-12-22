@@ -42,11 +42,12 @@ export OPENAI_API_KEY="${OPENAI_API_KEY}"
 export OPENAI_MODEL="${OPENAI_MODEL}"
 export OCR_ENABLED="${OCR_ENABLED}"
 export AI_ENABLED="${AI_ENABLED}"
-export CORS_ORIGINS="*"
+export CORS_ORIGINS=""
 export DOCUMENTS_DIR=/app/dokumente
 export LOGO_PATH=/app/logo/logo.png
 export NEXT_PUBLIC_API_URL=""
 EOF
+chmod 600 /etc/nebenkosten.env
 
 # Dokumente aus Share laden falls vorhanden
 if [ -d "/share/nebenkosten-dokumente" ]; then
@@ -76,29 +77,32 @@ su postgres -c "psql -c \"SELECT 1 FROM pg_database WHERE datname='nebenkosten'\
 # PostgreSQL wieder stoppen (supervisord übernimmt)
 su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /data/postgres stop -w"
 
-# Backup einspielen
+# Backup einspielen (nur in leere Datenbank, außer force_restore ist gesetzt)
 if [ "$RESTORE_FROM" != "none" ] && [ -f "$RESTORE_FROM" ]; then
-    USER_COUNT=$(su postgres -c "psql -U nebenkosten -d nebenkosten -tAc 'SELECT COUNT(*) FROM users;'" 2>/dev/null || echo "0")
+    # PostgreSQL muss laufen, sonst lässt sich nicht prüfen, ob schon Daten vorhanden sind
+    su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /data/postgres -o '-c listen_addresses=localhost -c unix_socket_directories=/var/run/postgresql' start -w"
+    USER_COUNT=$(su postgres -c "psql -d nebenkosten -tAc 'SELECT COUNT(*) FROM users;'" 2>/dev/null || echo "0")
     if [ "$USER_COUNT" = "0" ] || [ "$FORCE_RESTORE" = "true" ]; then
         echo ">>> Spiele Backup ein: $RESTORE_FROM"
-        su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /data/postgres -o '-c listen_addresses=localhost -c unix_socket_directories=/var/run/postgresql' start -w"
         if [ "$FORCE_RESTORE" = "true" ]; then
             echo ">>> Force-Restore: Datenbank wird zurückgesetzt..."
             su postgres -c "psql -c 'DROP DATABASE IF EXISTS nebenkosten;'"
             su postgres -c "psql -c 'CREATE DATABASE nebenkosten OWNER nebenkosten;'"
         fi
         su postgres -c "psql -d nebenkosten < '$RESTORE_FROM'"
-        su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /data/postgres stop -w"
         echo ">>> Backup erfolgreich eingespielt."
     else
         echo ">>> Datenbank hat bereits Daten. Setze force_restore: true um zu überschreiben."
     fi
+    su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /data/postgres stop -w"
 fi
 
 # Admin-Passwort zurücksetzen: Info in Datei speichern, Reset erfolgt nach alembic-Migrationen
 if [ "$RESET_ADMIN_EMAIL" != "none" ] && [ "$RESET_ADMIN_PASSWORD" != "none" ]; then
     echo ">>> Admin-Reset angefordert für: $RESET_ADMIN_EMAIL (wird nach DB-Migration ausgeführt)"
-    printf '{"email":"%s","password":"%s"}' "$RESET_ADMIN_EMAIL" "$RESET_ADMIN_PASSWORD" > /data/reset_admin.json
+    jq -n --arg email "$RESET_ADMIN_EMAIL" --arg password "$RESET_ADMIN_PASSWORD" \
+        '{email: $email, password: $password}' > /data/reset_admin.json
+    chmod 600 /data/reset_admin.json
 fi
 
 echo ">>> Starte alle Dienste..."

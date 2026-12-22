@@ -290,7 +290,7 @@ async def restore_backup(
             os.makedirs(UPLOAD_DIR, exist_ok=True)
             try:
                 with tarfile.open(uploads_archive, mode="r:gz") as uploads_tar:
-                    uploads_tar.extractall(os.path.dirname(UPLOAD_DIR))
+                    uploads_tar.extractall(os.path.dirname(UPLOAD_DIR), filter="data")
             except tarfile.TarError as e:
                 raise HTTPException(status_code=500, detail=f"Fehler beim Entpacken der Uploads: {e}")
 

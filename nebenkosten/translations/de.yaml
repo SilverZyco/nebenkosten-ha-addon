@@ -1,0 +1,49 @@
+configuration:
+  postgres_password:
+    name: Datenbank-Passwort
+    description: >-
+      Passwort der internen PostgreSQL-Datenbank. Die Datenbank ist nur
+      innerhalb des Addons erreichbar. Nach dem ersten Start nicht mehr ändern.
+  secret_key:
+    name: Geheimer Schlüssel
+    description: >-
+      Schlüssel zum Signieren der Anmelde-Sitzungen. Mit "auto" wird beim
+      ersten Start ein zufälliger Schlüssel erzeugt und dauerhaft gespeichert.
+  openai_api_key:
+    name: OpenAI API-Key
+    description: >-
+      Optional. Wird für die KI-Belegerkennung und das Ablesen von
+      Zählerfotos benötigt. "none" schaltet beides ab.
+  openai_model:
+    name: OpenAI-Modell
+    description: Modell für Belegerkennung und Zählerfotos (Standard gpt-4o).
+  ocr_enabled:
+    name: Texterkennung (OCR)
+    description: Hochgeladene PDFs und Bilder lokal per Tesseract auslesen.
+  ai_enabled:
+    name: KI-Auswertung
+    description: >-
+      Erkannte Belegtexte zur strukturierten Auswertung an OpenAI senden.
+      Ausgeschaltet verlässt kein Beleg das Heimnetz.
+  restore_from:
+    name: Backup einspielen (Pfad)
+    description: >-
+      Pfad zu einer SQL-Sicherung, z. B. /share/nebenkosten/database.sql.
+      Wird nur in eine leere Datenbank eingespielt. "none" = aus.
+  force_restore:
+    name: Backup erzwingen
+    description: >-
+      ACHTUNG: Löscht die vorhandene Datenbank und spielt die Sicherung aus
+      "Backup einspielen" ein. Danach wieder ausschalten.
+  reset_admin_email:
+    name: Admin zurücksetzen (E-Mail)
+    description: >-
+      Neue Login-E-Mail des ersten Administrators. Nur zusammen mit dem
+      Passwort-Feld wirksam. Danach wieder auf "none" setzen.
+  reset_admin_password:
+    name: Admin zurücksetzen (Passwort)
+    description: >-
+      Neues Passwort des ersten Administrators. Wird bei jedem Start gesetzt,
+      solange hier ein Wert steht – danach wieder auf "none" setzen.
+network:
+  8099/tcp: Weboberfläche (Vermieter- und Mieterportal)

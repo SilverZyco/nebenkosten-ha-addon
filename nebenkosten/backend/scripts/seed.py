@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Seed script: creates admin user and 4 apartments (EG/OG/DG/DU)."""
 import os
+import secrets
 import sys
 import uuid
 from datetime import datetime, timezone
@@ -10,10 +11,28 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from app.core.config import settings
-from app.core.security import get_password_hash
+from app.core.security import get_password_hash, verify_password
 from app.models.user import User, UserRole
 from app.models.apartment import Apartment
 from app.core.database import Base
+
+
+# Bis v1.3.7 wurde jede Neuinstallation mit diesem festen Passwort angelegt.
+LEGACY_DEFAULT_PASSWORD = "Admin@Nebenkosten2024!"
+
+
+def _warn_if_legacy_default_password(session: Session) -> None:
+    """Warnt im Addon-Log, solange ein Admin noch das alte Standardpasswort nutzt."""
+    admins = session.execute(select(User).where(User.role == UserRole.ADMIN)).scalars().all()
+    for admin in admins:
+        try:
+            if verify_password(LEGACY_DEFAULT_PASSWORD, admin.password_hash):
+                print("!" * 64)
+                print(f"!! SICHERHEITSWARNUNG: {admin.email} nutzt noch das öffentlich")
+                print("!! bekannte Standardpasswort. Bitte sofort unter 'Profil' ändern!")
+                print("!" * 64)
+        except Exception:
+            pass
 
 
 def seed():
@@ -21,16 +40,19 @@ def seed():
 
     with Session(engine) as session:
         # Check if already seeded
+        # .first() statt scalar_one_or_none(): mit mehreren Admins brach das Skript
+        # sonst ab und der nachfolgende Admin-Reset wurde nie ausgeführt.
         existing_admin = session.execute(
             select(User).where(User.role == UserRole.ADMIN)
-        ).scalar_one_or_none()
+        ).scalars().first()
 
         if existing_admin:
             print("Database already seeded. Skipping.")
+            _warn_if_legacy_default_password(session)
             return
 
-        # Create admin user
-        admin_password = os.getenv("ADMIN_PASSWORD", "Admin@Nebenkosten2024!")
+        # Create admin user – ohne Vorgabe wird ein zufälliges Passwort erzeugt
+        admin_password = os.getenv("ADMIN_PASSWORD") or secrets.token_urlsafe(12)
         admin = User(
             id=str(uuid.uuid4()),
             email=os.getenv("ADMIN_EMAIL", "admin@nebenkosten.de"),
@@ -100,8 +122,11 @@ def seed():
             session.add(apt)
 
         session.commit()
-        print(f"✓ Admin user created: {admin.email} / password: {admin_password}")
-        print(f"  WICHTIG: Ändern Sie das Admin-Passwort nach dem ersten Login!")
+        print("=" * 64)
+        print(f"✓ Admin-Zugang angelegt: {admin.email}")
+        print(f"  Einmal-Passwort: {admin_password}")
+        print("  WICHTIG: Passwort nach dem ersten Login unter 'Profil' ändern!")
+        print("=" * 64)
         print("✓ Apartments created: EG, OG, DG, DU")
 
 

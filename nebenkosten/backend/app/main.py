@@ -21,14 +21,17 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-# CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins_list,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# CORS – im Addon nicht nötig (nginx liefert Frontend und API vom selben Origin).
+# Nur aktiv, wenn explizit Origins gesetzt sind; "*" mit Cookies wird nie erlaubt.
+_cors_origins = [o for o in settings.cors_origins_list if o != "*"]
+if _cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 # Routes
 app.include_router(api_router, prefix="/api/v1")

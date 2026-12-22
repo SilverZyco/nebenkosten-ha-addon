@@ -4,3 +4,4 @@ nebenkosten/backend/__pycache__/
 nebenkosten/backend/**/__pycache__/
 nebenkosten/backend/**/*.pyc
 nebenkosten/dokumente/
+nebenkosten/backend/.pytest_cache/

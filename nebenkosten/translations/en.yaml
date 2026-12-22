@@ -1,0 +1,49 @@
+configuration:
+  postgres_password:
+    name: Database password
+    description: >-
+      Password of the bundled PostgreSQL database. The database is only
+      reachable from inside the add-on. Do not change it after the first start.
+  secret_key:
+    name: Secret key
+    description: >-
+      Key used to sign login sessions. "auto" generates a random key on first
+      start and keeps it.
+  openai_api_key:
+    name: OpenAI API key
+    description: >-
+      Optional. Needed for AI document extraction and meter photo reading.
+      "none" disables both.
+  openai_model:
+    name: OpenAI model
+    description: Model used for document extraction and meter photos (default gpt-4o).
+  ocr_enabled:
+    name: Text recognition (OCR)
+    description: Read uploaded PDFs and images locally with Tesseract.
+  ai_enabled:
+    name: AI extraction
+    description: >-
+      Send recognised document text to OpenAI for structured extraction.
+      When off, no document leaves your network.
+  restore_from:
+    name: Restore backup (path)
+    description: >-
+      Path to an SQL dump, e.g. /share/nebenkosten/database.sql. Only restored
+      into an empty database. "none" = off.
+  force_restore:
+    name: Force restore
+    description: >-
+      WARNING: drops the existing database and restores the dump from
+      "Restore backup". Switch off again afterwards.
+  reset_admin_email:
+    name: Reset admin (e-mail)
+    description: >-
+      New login e-mail of the first administrator. Only applied together with
+      the password field. Set back to "none" afterwards.
+  reset_admin_password:
+    name: Reset admin (password)
+    description: >-
+      New password of the first administrator. Applied on every start while a
+      value is set – set back to "none" afterwards.
+network:
+  8099/tcp: Web interface (landlord and tenant portal)

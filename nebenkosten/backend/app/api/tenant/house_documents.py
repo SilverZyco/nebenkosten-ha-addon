@@ -1,5 +1,6 @@
 """Tenant portal – house document signing."""
 import os
+import re
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
@@ -15,6 +16,16 @@ from app.models.house_document import HouseDocument, HouseDocumentStatus
 router = APIRouter(prefix="/tenant/house-documents", tags=["tenant-house-documents"])
 
 DOCUMENTS_DIR = os.environ.get("DOCUMENTS_DIR", "/app/dokumente")
+
+
+_CHECKBOX_RE = re.compile(r"\[[ x]\]")
+
+
+def _only_checkboxes_changed(original: str, updated: str) -> bool:
+    """True, wenn sich beide Texte höchstens im Zustand der Ankreuzfelder unterscheiden."""
+    def norm(text: str) -> str:
+        return _CHECKBOX_RE.sub("[ ]", text.replace("\r\n", "\n"))
+    return norm(original) == norm(updated)
 
 
 def _apt_label(apt) -> str:
@@ -84,6 +95,8 @@ async def sign_house_document(
 
     updated_text = body.get("document_text")
     if updated_text:
+        if not isinstance(updated_text, str) or not _only_checkboxes_changed(doc.document_text or "", updated_text):
+            raise HTTPException(status_code=400, detail="Der Dokumenttext darf nicht verändert werden")
         doc.document_text = updated_text
 
     client_ip = request.headers.get("X-Forwarded-For", request.client.host if request.client else "unknown")

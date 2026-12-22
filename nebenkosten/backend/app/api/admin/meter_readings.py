@@ -288,8 +288,9 @@ async def create_meter_reading(
 @router.get("/photo/{filename}")
 async def get_meter_photo(
     filename: str,
+    _: User = Depends(get_current_admin),
 ):
-    """Serve a saved meter photo (no auth required – UUIDs are not guessable)."""
+    """Serve a saved meter photo (admin only)."""
     import os, re
     from fastapi.responses import FileResponse
     from app.core.config import settings
